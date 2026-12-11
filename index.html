@@ -61,7 +61,7 @@ canvas{touch-action:none;max-width:100%;max-height:62vh;border-radius:10px;backg
 .tab:hover{background:var(--bg)}
 .tab.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 #p2host{max-width:1080px;margin:12px auto 40px;padding:0 16px}
-#p2host[hidden],#p1[hidden]{display:none!important}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -144,6 +144,7 @@ canvas{touch-action:none;max-width:100%;max-height:62vh;border-radius:10px;backg
 <div id="msg"></div>
 <div class="acts"><button class="g" id="prev">Preview</button><button id="mk">Video banao</button><button class="g" id="dl" disabled>Download</button><button class="g" id="sh" disabled>Share / Save</button></div>
 <div class="acts"><button class="g" id="srt">Captions .srt</button><button class="g" id="cov">Cover image</button></div>
+<div id="dlerr" hidden style="margin-top:10px;padding:10px 12px;border:1px solid var(--acc);border-radius:10px;font-size:.9rem"><span></span> <button class="g sm" id="dlcopy" hidden style="margin-top:6px">Link copy karo</button></div>
 <div id="res" hidden style="text-align:center"><video id="rv" controls playsinline style="width:100%;max-width:300px;border-radius:10px;margin-top:12px;background:#000"></video><p class="hint" style="margin-top:6px">Ye aapki taiyaar video hai. Download na ho to video ke 3-dot menu ya long-press se Save karo, ya Share / Save dabao.</p></div>
 <p class="hint" style="margin-top:12px">Total: <b id="tot">0</b> sec</p>
 <ul class="tips"><li>Shortcuts: Space = preview, ← / → = scene badlo.</li><li>Voice wale scene ka time voice ki length + pause hota hai. Chaho to scene ke sec box mein khud time likh sakte ho.</li><li>Text ko preview mein drag karke har scene ke liye alag jagah rakh sakte ho.</li><li>Video banate waqt tab khula rakho aur screen on rakho.</li><li>Chrome mein sabse achha chalta hai.</li><li>Naya Chrome ho to seedha MP4 banti hai, warna WebM. WebM Instagram na le to CapCut mein ek baar export karo.</li></ul>
@@ -394,7 +395,15 @@ $('prev').onclick=function(){play(false)};
 $('mk').onclick=function(){blob=null;$('res').hidden=true;$('sh').disabled=true;play(true)};
 $('sh').onclick=async function(){if(!blob)return;var f=new File([blob],'my-reel.'+ext,{type:mime});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My reel'});msg('Share ho gaya.')}else msg('Is browser mein Share nahi hai. Upar player ke 3-dot menu ya long-press se video save karo.')}catch(e){if(e&&e.name!=='AbortError')msg('Share nahi hua ('+(e.name||'error')+'). Player ke 3-dot menu se video save karo.')}};
 function anchorSave(){var a=document.createElement('a');a.href=window.__u;a.download='my-reel.'+ext;document.body.appendChild(a);a.click();a.remove();msg('Download shuru kiya. Na dikhe to player ke 3-dot menu se ya Share / Save se video save karo.')}
-$('dl').onclick=async function(){if(!blob)return;if(typeof claude==='undefined'){anchorSave();return}try{var d=await claude.use('downloads');if(!d){anchorSave();return}await d.save({filename:'my-reel.'+ext,data:blob});msg('Save ho gaya.')}catch(e){if(!e||e.code!=='declined'){anchorSave();msg('Download nahi hua ('+((e&&e.code)||'error')+'). Player ke 3-dot menu se ya Share / Save se video save karo.')}}};
+var ALINK='https://claude.ai/artifact/3jLGs7vH8hcgPxBfhE5XhB';
+function dlerr(t,link){var e=$('dlerr');e.hidden=!t;e.querySelector('span').textContent=t||'';$('dlcopy').hidden=!link}
+$('dlcopy').onclick=function(){try{navigator.clipboard.writeText(ALINK).then(function(){msg('Link copy ho gaya. Chrome mein paste karke kholo.')},function(){dlerr('Is link ko Chrome mein kholo: '+ALINK,false)})}catch(e){dlerr('Is link ko Chrome mein kholo: '+ALINK,false)}};
+$('dl').onclick=async function(){if(!blob)return;dlerr('');if(typeof claude==='undefined'){anchorSave();return}
+try{var d=await claude.use('downloads');if(!d){dlerr('Is view mein Download available nahi hai. Share / Save try karo, ya page ko phone ke Chrome browser mein kholo.',true);return}
+await d.save({filename:'my-reel.'+ext,data:blob});msg('Save ho gaya.')}
+catch(e){var c=e&&e.code;if(c==='declined')return;
+var M={host_unavailable:'Claude app ke andar (khaas kar Android app mein) video save nahi hoti. Is page ka link Chrome browser mein kholo, wahin Video banao aur Download dabao.',unavailable:'Is view mein save nahi hota. Page ko Chrome browser mein kholo.',too_large:'File bahut badi hai. Quality 720p karo ya video chhoti rakho.',rate_limited:'Thoda ruko aur Download dobara dabao.'};
+dlerr(M[c]||('Download nahi hua ('+(c||'error')+'). Share / Save try karo ya page ko Chrome mein kholo.'),c==='host_unavailable'||c==='unavailable'||!M[c])}};
 function pt(e){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
 function inBox(p){return box&&p.x>=box.x&&p.x<=box.x+box.w&&p.y>=box.y&&p.y<=box.y+box.h}
 function mode(){var r=document.querySelector('input[name=mv]:checked');return r?r.value:'text'}
